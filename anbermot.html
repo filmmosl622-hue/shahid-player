@@ -27,6 +27,9 @@ body.video-mode header,
 body.video-mode #page {
 display:none !important;
 }
+body.offline-active {
+overflow:hidden;
+}
 header {
 background:#26ab56;
 padding:0 15px;
@@ -173,11 +176,67 @@ font-size: 12px;
 text-align: center;
 z-index: 10001;
 background: rgba(0, 0, 0, 0.65);
-padding: 4px 10px;
+padding: 6px 12px;
 border-radius: 6px;
+max-width: 90vw;
 }
 #shaka-status:empty {
 display: none;
+}
+
+/* شاشة مخصصة عند انقطاع الإنترنت لمنع ظهور رسائل WebView أو الروابط */
+#offline-overlay {
+display: none;
+position: fixed;
+inset: 0;
+width: 100vw;
+height: 100vh;
+background: #111317;
+color: #fff;
+z-index: 20000;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+text-align: center;
+padding: 24px;
+box-sizing: border-box;
+gap: 14px;
+}
+#offline-overlay.active {
+display: flex;
+}
+.offline-icon {
+font-size: 42px;
+color: #26ab56;
+}
+.offline-title {
+font-size: 18px;
+font-weight: 600;
+margin: 0;
+}
+.offline-desc {
+font-size: 13px;
+color: #b8c0cc;
+margin: 0;
+max-width: 320px;
+line-height: 1.6;
+}
+.offline-retry-btn {
+background: #26ab56;
+color: #fff;
+border: none;
+padding: 10px 24px;
+border-radius: 8px;
+font-size: 14px;
+font-family: 'Readex Pro', sans-serif;
+cursor: pointer;
+display: inline-flex;
+align-items: center;
+gap: 8px;
+margin-top: 6px;
+}
+.offline-retry-btn:active {
+background: #1e8a45;
 }
 
 /* إخفاء أي إعلانات أو إطارات محقونة */
@@ -201,10 +260,20 @@ ins.adsbygoogle,
 <header>
     <h3>Star Cinema</h3>
     <!-- زر الريلود (إعادة تحميل الصفحة) -->
-    <button class="reload-btn" onclick="location.reload();">
+    <button class="reload-btn" onclick="handleManualReload()">
         <i class="fa fa-refresh"></i> تحديث
     </button>
 </header>
+
+<!-- شاشة مخصصة عند انقطاع الإنترنت -->
+<div id="offline-overlay" role="alert" aria-live="assertive">
+    <i class="fa fa-wifi offline-icon" aria-hidden="true"></i>
+    <p class="offline-title">لا يوجد اتصال بالإنترنت</p>
+    <p class="offline-desc">يرجى التحقق من اتصالك بالشبكة ثم الضغط على إعادة المحاولة لمتابعة المشاهدة.</p>
+    <button type="button" class="offline-retry-btn" onclick="retryConnection()">
+        <i class="fa fa-refresh" aria-hidden="true"></i> إعادة المحاولة
+    </button>
+</div>
 
 <!-- صفحة الفيديو المستقلة -->
 <div id="video-page">
@@ -234,17 +303,50 @@ ins.adsbygoogle,
 
 </div>
 
-<!-- كود التحديث التلقائي كل 10 ثانية (10000 ميلي ثانية) -->
+<!-- كود التحديث التلقائي وإدارة التشغيل والاتصال -->
 <script>
 let shakaPlayerInstance = null;
 let autoReloadTimer = null;
 let isVideoPageOpen = false;
 let closingFromHistory = false;
 
+function setOfflineState(isOffline) {
+    const overlay = document.getElementById('offline-overlay');
+    if (isOffline) {
+        stopAutoReload();
+        overlay.classList.add('active');
+        document.body.classList.add('offline-active');
+    } else {
+        overlay.classList.remove('active');
+        document.body.classList.remove('offline-active');
+        if (!isVideoPageOpen) {
+            startAutoReload();
+        }
+    }
+}
+
+function handleManualReload() {
+    if (!navigator.onLine) {
+        setOfflineState(true);
+        return;
+    }
+    location.reload();
+}
+
+function retryConnection() {
+    if (!navigator.onLine) {
+        setOfflineState(true);
+        return;
+    }
+    setOfflineState(false);
+    location.reload();
+}
+
 function startAutoReload() {
     clearTimeout(autoReloadTimer);
+    if (!navigator.onLine || isVideoPageOpen) return;
     autoReloadTimer = setTimeout(function(){
-        if (!isVideoPageOpen) {
+        if (!isVideoPageOpen && navigator.onLine) {
             location.reload();
         }
     }, 10000);
@@ -311,13 +413,17 @@ async function initShakaIfNeeded() {
     if (!shakaPlayerInstance) {
         shaka.polyfill.installAll();
         if (!shaka.Player.isBrowserSupported()) {
-            throw new Error('المتصفح الحالي لا يدعم Shaka Player');
+            throw new Error('المشغل الحالي غير مدعوم على هذا الجهاز');
         }
         shakaPlayerInstance = new shaka.Player(video);
         shakaPlayerInstance.addEventListener('error', (event) => {
-            const err = event.detail;
+            const err = event.detail || {};
+            if (!navigator.onLine) {
+                setOfflineState(true);
+                return;
+            }
             document.getElementById('shaka-status').textContent =
-                'خطأ في التشغيل (كود ' + err.code + ')';
+                'تعذر متابعة التشغيل (رمز ' + (err.code || 'خطأ') + ')';
         });
     }
     return shakaPlayerInstance;
@@ -325,6 +431,11 @@ async function initShakaIfNeeded() {
 
 async function openVideoPage(rawLink, epTitle) {
     stopAutoReload();
+
+    if (!navigator.onLine) {
+        setOfflineState(true);
+        return;
+    }
 
     const videoPage = document.getElementById('video-page');
     const video = document.getElementById('shaka-video');
@@ -352,7 +463,9 @@ async function openVideoPage(rawLink, epTitle) {
         }
         video.src = mpdUrl;
         statusEl.textContent = '';
-        video.play().catch(() => {});
+        video.play().catch(() => {
+            if (!navigator.onLine) setOfflineState(true);
+        });
         return;
     }
 
@@ -370,10 +483,16 @@ async function openVideoPage(rawLink, epTitle) {
 
         await player.load(mpdUrl);
         statusEl.textContent = '';
-        video.play().catch(() => {});
+        video.play().catch(() => {
+            if (!navigator.onLine) setOfflineState(true);
+        });
         setTimeout(enterFullscreen, 250);
     } catch (e) {
-        statusEl.textContent = 'تعذر تشغيل الرابط: ' + (e.message || e);
+        if (!navigator.onLine) {
+            setOfflineState(true);
+            return;
+        }
+        statusEl.textContent = 'تعذر تشغيل الحلقة حالياً، يرجى المحاولة مرة أخرى.';
     }
 }
 
@@ -401,7 +520,11 @@ async function closeVideoPage(fromPopState = false) {
         history.back();
     }
 
-    startAutoReload();
+    if (navigator.onLine) {
+        startAutoReload();
+    } else {
+        setOfflineState(true);
+    }
 }
 
 function goBackToEpisodes() {
@@ -418,6 +541,14 @@ window.addEventListener('popstate', function() {
     }
 });
 
+window.addEventListener('offline', function() {
+    setOfflineState(true);
+});
+
+window.addEventListener('online', function() {
+    setOfflineState(false);
+});
+
 document.getElementById('video-page').addEventListener('click', function(e) {
     if (e.target.closest('button')) return;
     enterFullscreen();
@@ -427,17 +558,27 @@ document.getElementById('page').addEventListener('click', function(e) {
     const link = e.target.closest('a');
     if (!link) return;
 
-    const streamUrl = link.getAttribute('data-stream') || link.getAttribute('href') || '';
+    e.preventDefault();
+
+    if (!navigator.onLine) {
+        setOfflineState(true);
+        return;
+    }
+
+    const streamUrl = (link.getAttribute('data-stream') || link.getAttribute('href') || '').trim();
     const epTitle = (link.querySelector('.episode-title')?.textContent || '').trim();
 
-    if (link.hasAttribute('data-stream') || streamUrl.includes('.mpd') || streamUrl.includes('.mp4')) {
-        e.preventDefault();
+    if (streamUrl && streamUrl !== '#') {
         openVideoPage(streamUrl, epTitle);
     }
 });
 
-// بدء مؤقت التحديث التلقائي عند تحميل الصفحة
-startAutoReload();
+// التحقق الفوري من الاتصال وبدء مؤقت التحديث التلقائي عند تحميل الصفحة
+if (!navigator.onLine) {
+    setOfflineState(true);
+} else {
+    startAutoReload();
+}
 
 // منع النوافذ المنبثقة (Popups)
 window.open = function() { return null; };
@@ -453,8 +594,8 @@ window.open = function() { return null; };
         const id = (node.id || '').toLowerCase();
         const cls = (typeof node.className === 'string' ? node.className : '').toLowerCase();
 
-        // تجاهل عناصر المشغل والصفحة الأساسية
-        if (id === 'video-page' || id === 'page' || id === 'shaka-video') return;
+        // تجاهل عناصر المشغل والصفحة الأساسية وشاشة عدم الاتصال
+        if (id === 'video-page' || id === 'page' || id === 'shaka-video' || id === 'offline-overlay') return;
 
         if (tag === 'iframe' || tag === 'ins' || adKeywords.some(k => src.includes(k) || id.includes(k) || cls.includes(k))) {
             node.remove();
