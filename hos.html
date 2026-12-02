@@ -145,28 +145,6 @@ background: linear-gradient(to bottom, rgba(0, 0, 0, 0.75), transparent);
 font-size: 14px;
 z-index: 10001;
 box-sizing: border-box;
-gap: 10px;
-}
-.player-actions {
-display: flex;
-align-items: center;
-gap: 8px;
-}
-.download-player {
-background: #26ab56;
-color: #fff;
-border: none;
-padding: 6px 12px;
-border-radius: 6px;
-cursor: pointer;
-font-family: 'Readex Pro', sans-serif;
-font-size: 13px;
-display: inline-flex;
-align-items: center;
-gap: 5px;
-}
-.download-player:active {
-background: #1e8a45;
 }
 .close-player {
 background: #c62828;
@@ -176,7 +154,6 @@ padding: 6px 14px;
 border-radius: 6px;
 cursor: pointer;
 font-family: 'Readex Pro', sans-serif;
-font-size: 13px;
 }
 #shaka-video {
 width: 100vw;
@@ -300,12 +277,7 @@ ins.adsbygoogle,
 <div id="video-page">
     <div class="player-top">
         <span id="shaka-ep-title">جاري التشغيل...</span>
-        <div class="player-actions">
-            <button type="button" class="download-player" onclick="downloadCurrentEpisode()">
-                <i class="fa fa-download" aria-hidden="true"></i> تحميل
-            </button>
-            <button type="button" class="close-player" onclick="goBackToEpisodes()">رجوع</button>
-        </div>
+        <button class="close-player" onclick="goBackToEpisodes()">رجوع</button>
     </div>
     <video id="shaka-video" controls autoplay playsinline></video>
     <div id="shaka-status"></div>
@@ -492,7 +464,6 @@ let shakaPlayerInstance = null;
 let autoReloadTimer = null;
 let isVideoPageOpen = false;
 let closingFromHistory = false;
-let currentEpisodeData = { rawLink: '', mpdUrl: '', title: '' };
 
 function setOfflineState(isOffline) {
     const overlay = document.getElementById('offline-overlay');
@@ -592,39 +563,6 @@ function parseStreamLink(rawUrl) {
     return { mpdUrl, clearKeys };
 }
 
-function sanitizeFileName(name) {
-    const cleaned = (name || 'episode').replace(/[\\/:*?"<>|]+/g, '').trim();
-    return (cleaned || 'episode') + '.mp4';
-}
-
-function downloadCurrentEpisode() {
-    const statusEl = document.getElementById('shaka-status');
-    if (!navigator.onLine) {
-        setOfflineState(true);
-        return;
-    }
-
-    const targetUrl = currentEpisodeData.mpdUrl || currentEpisodeData.rawLink || '';
-    if (!targetUrl) {
-        statusEl.textContent = 'لا يوجد رابط متاح للتحميل لهذه الحلقة.';
-        return;
-    }
-
-    if (/\.mp4(\?|$)/i.test(targetUrl)) {
-        const a = document.createElement('a');
-        a.href = targetUrl;
-        a.download = sanitizeFileName(currentEpisodeData.title);
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        statusEl.textContent = 'جاري بدء التحميل...';
-    } else {
-        statusEl.textContent = 'روابط البث MPD/المشفرة لا تُحمّل مباشرة كملف MP4 من زر المتصفح.';
-    }
-}
-
 async function initShakaIfNeeded() {
     const video = document.getElementById('shaka-video');
     if (!shakaPlayerInstance) {
@@ -658,13 +596,6 @@ async function openVideoPage(rawLink, epTitle) {
     const video = document.getElementById('shaka-video');
     const titleEl = document.getElementById('shaka-ep-title');
     const statusEl = document.getElementById('shaka-status');
-    const { mpdUrl, clearKeys } = parseStreamLink(rawLink);
-
-    currentEpisodeData = {
-        rawLink: rawLink,
-        mpdUrl: mpdUrl,
-        title: epTitle || 'تشغيل الحلقة'
-    };
 
     if (!isVideoPageOpen) {
         isVideoPageOpen = true;
@@ -678,6 +609,8 @@ async function openVideoPage(rawLink, epTitle) {
     statusEl.textContent = 'جاري تحميل البث...';
     videoPage.classList.add('active');
     enterFullscreen();
+
+    const { mpdUrl, clearKeys } = parseStreamLink(rawLink);
 
     if (/\.mp4(\?|$)/i.test(mpdUrl)) {
         if (shakaPlayerInstance) {
@@ -723,7 +656,6 @@ async function closeVideoPage(fromPopState = false) {
         return;
     }
     isVideoPageOpen = false;
-    currentEpisodeData = { rawLink: '', mpdUrl: '', title: '' };
 
     const videoPage = document.getElementById('video-page');
     const video = document.getElementById('shaka-video');
