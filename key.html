@@ -1,49 +1,239 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Player - dash.js</title>
-  <script src="https://cdn.dashjs.org/latest/dash.all.min.js"></script>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { width: 100%; height: 100%; background: #000; overflow: hidden; }
-    video { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مشغل MPD مخصص - Shaka Player</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/shaka-player/4.7.11/shaka-player.compiled.js"></script>
+<style>
+  * { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; }
+  body {
+    margin: 0;
+    background: #0f1115;
+    color: #f1f5f9;
+    padding: 16px;
+  }
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  h2 {
+    margin: 0 0 14px;
+    font-size: 18px;
+    color: #38bdf8;
+  }
+  .box {
+    background: #181c24;
+    border: 1px solid #2a3140;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  label {
+    display: block;
+    font-size: 13px;
+    margin-bottom: 6px;
+    color: #cbd5e1;
+  }
+  input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #334155;
+    background: #0f172a;
+    color: #fff;
+    font-size: 13px;
+    margin-bottom: 10px;
+    direction: ltr;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  @media (max-width: 650px) {
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+  .actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  button {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: bold;
+  }
+  .btn-play { background: #16a34a; color: #fff; }
+  .btn-stop { background: #dc2626; color: #fff; }
+  video {
+    width: 100%;
+    max-height: 65vh;
+    background: #000;
+    border-radius: 10px;
+    display: block;
+  }
+  .log {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #0b0e14;
+    border: 1px solid #262f40;
+    font-size: 12px;
+    line-height: 1.6;
+    color: #fbbf24;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+</style>
 </head>
 <body>
+<div class="container">
+  <h2>مشغل ومفحوص روابط MPD المخصصة</h2>
+
+  <div class="box">
+    <label>رابط manifest.mpd</label>
+    <input id="mpdUrl" type="text" value="https://playlists.play.yango.tech/vod/vh-ottmn-converted/vod-content/7b995531c46e46fda7a8f1f42519dc63/MWx1796925381x7431630852648381571xab410d0a-e82b-3116-88ed-fc8eb03e2d36/kaltura/dash_drm_sdr_hd_avc_aac_9fe926a68213dfefee5073066ab57599/x/ysign1=d1ab9dcc7a666d3db5a680e0103125aa399f827b66369fae252e79deae64bf90,abcID=45119,bstrat=mena_v2_strat,from=yango-movies-web,pfx,prpo=900,sfx,ts=6b1db6a4/manifest.mpd?ottsessionid=346f03462d884138a1f20e213a280810&vsid=c479cc3bdfc2a9efc4740797f803fee21c7301bbc294xFLMx6800x1796936611&vpuid=qxeavoja6g&source_index=1&mburl=1&subs=1&deranged=1&force_protection=pr&t=1796936612709">
+
+    <div class="grid-2">
+      <div>
+        <label>خادم الترخيص License Server URL (اختياري - Widevine/PlayReady)</label>
+        <input id="licenseUrl" type="text" placeholder="https://license-server-url...">
+      </div>
+      <div>
+        <label>مفتاح ClearKey بصيغة KID:KEY (اختياري)</label>
+        <input id="clearKeyInput" type="text" placeholder="kid_hex:key_hex">
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn-play" onclick="startPlayback()">تشغيل الرابط</button>
+      <button class="btn-stop" onclick="stopPlayback()">إيقاف</button>
+    </div>
+
+    <div id="statusLog" class="log">جاهز للاختبار.</div>
+  </div>
+
   <video id="video" controls autoplay playsinline></video>
+</div>
 
-  <script>
-    const DEFAULT_MPD = "https://mbc-aws-ksa.mncdn.com/vod/aws/3060004241-STXML/cbd84042023a437fbd6d18dd093402ec/7c201da305b543e0ae55a3673f9aa3a5/840aa317c6f34c8fb0ef18117f07c496/index.mpd";
-    const DEFAULT_KEYS = "990663bead8f4e4cb63e724703af8d44:145a0823f144005555106ba54d89fd16";
+<script>
+let player = null;
 
-    function parseKeys(raw) {
-      const map = {};
-      if (!raw) return map;
-      raw.split(/[\r\n,\s]+/).forEach(part => {
-        const [kid, key] = part.trim().split(":");
-        if (kid && key) map[kid.trim().toLowerCase()] = key.trim().toLowerCase();
-      });
-      return map;
-    }
+function setLog(msg) {
+  document.getElementById('statusLog').textContent = msg;
+}
 
-    window.addEventListener("DOMContentLoaded", () => {
-      const params = new URLSearchParams(window.location.search);
-      const url = (params.get("mpd") || DEFAULT_MPD).trim();
-      const keys = parseKeys((params.get("keys") || DEFAULT_KEYS).trim());
+function hexToBase64Url(hex) {
+  const clean = hex.trim().toLowerCase();
+  const bytes = new Uint8Array(clean.length / 2);
+  for (let i = 0; i < clean.length; i += 2) {
+    bytes[i / 2] = parseInt(clean.substr(i, 2), 16);
+  }
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) {
+    bin += String.fromCharCode(bytes[i]);
+  }
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
 
-      const video = document.getElementById("video");
-      const player = dashjs.MediaPlayer().create();
+function buildDrmConfig(licenseUrl, clearKeyRaw) {
+  const drm = {};
 
-      if (Object.keys(keys).length > 0) {
-        player.setProtectionData({
-          "org.w3.clearkey": { clearkeys: keys }
-        });
+  if (licenseUrl.trim()) {
+    drm.servers = {
+      'com.widevine.alpha': licenseUrl.trim(),
+      'com.microsoft.playready': licenseUrl.trim()
+    };
+  }
+
+  if (clearKeyRaw.trim()) {
+    const clearKeys = {};
+    clearKeyRaw.split(',').forEach(pair => {
+      const [kid, key] = pair.split(':');
+      if (kid && key) {
+        clearKeys[hexToBase64Url(kid)] = hexToBase64Url(key);
       }
-
-      player.initialize(video, url, true);
     });
-  </script>
+    if (Object.keys(clearKeys).length > 0) {
+      drm.clearKeys = clearKeys;
+    }
+  }
+
+  return drm;
+}
+
+async function ensurePlayer() {
+  if (player) return player;
+
+  shaka.polyfill.installAll();
+  if (!shaka.Player.isBrowserSupported()) {
+    throw new Error('المتصفح الحالي لا يدعم تشغيل Shaka Player أو EME.');
+  }
+
+  const video = document.getElementById('video');
+  player = new shaka.Player(video);
+
+  player.addEventListener('error', (event) => {
+    const err = event.detail || {};
+    setLog(
+      `حدث خطأ أثناء التشغيل:\n` +
+      `Code: ${err.code || 'غير معروف'}\n` +
+      `Category: ${err.category || '-'}\n` +
+      `Data: ${JSON.stringify(err.data || [])}`
+    );
+  });
+
+  return player;
+}
+
+async function startPlayback() {
+  const mpdUrl = document.getElementById('mpdUrl').value.trim();
+  const licenseUrl = document.getElementById('licenseUrl').value;
+  const clearKeyRaw = document.getElementById('clearKeyInput').value;
+
+  if (!mpdUrl) {
+    setLog('يرجى إدخال رابط MPD أولاً.');
+    return;
+  }
+
+  try {
+    setLog('جاري تهيئة المشغل وتحميل manifest.mpd ...');
+    const p = await ensurePlayer();
+    const drmConfig = buildDrmConfig(licenseUrl, clearKeyRaw);
+
+    p.configure({
+      drm: drmConfig,
+      streaming: {
+        bufferingGoal: 20,
+        rebufferingGoal: 5
+      }
+    });
+
+    await p.load(mpdUrl);
+    setLog('تم تحميل المانيفست بنجاح. جاري التشغيل...');
+    await document.getElementById('video').play().catch(() => {});
+  } catch (e) {
+    setLog(
+      `فشل التشغيل:\n` +
+      `Message: ${e.message || e}\n` +
+      `Code: ${e.code || '-'}\n` +
+      `ملاحظة: إذا كان الرابط محمياً بـ DRM أو مقيداً بالجلسة/CORS فقد يتطلب License Server أو رابطاً نشطاً صالحاً.`
+    );
+  }
+}
+
+async function stopPlayback() {
+  const video = document.getElementById('video');
+  video.pause();
+  if (player) {
+    try { await player.unload(); } catch (e) {}
+  }
+  setLog('تم إيقاف التشغيل.');
+}
+</script>
 </body>
 </html>
