@@ -168,41 +168,34 @@ background: #000;
 border-radius: 0;
 }
 
-/* شريط تحكم سفلي واحد نظيف: الصوت على اليمين ثم الجودة وملء الشاشة */
-.clean-bottom-bar {
+/* زر الجودة الصغير في المكان المحدد فوق شريط التحكم */
+.quality-anchor-btn {
 position: fixed;
-bottom: 10px;
-right: 12px;
-display: flex;
-align-items: center;
-gap: 8px;
-z-index: 10003;
-}
-.clean-ctrl-btn {
-background: rgba(18, 20, 24, 0.82);
+bottom: 58px;
+right: 18%;
+background: rgba(18, 20, 24, 0.85);
 color: #fff;
-border: 1px solid rgba(255, 255, 255, 0.2);
-border-radius: 5px;
-padding: 4px 8px;
+border: 1px solid rgba(255, 255, 255, 0.25);
+border-radius: 6px;
+padding: 3px 8px;
 font-size: 11px;
 font-weight: 600;
 cursor: pointer;
 font-family: 'Readex Pro', sans-serif;
-display: inline-flex;
-align-items: center;
-gap: 4px;
+z-index: 10003;
+line-height: 1.3;
 }
-.clean-ctrl-btn.active {
+.quality-anchor-btn.active {
 background: #26ab56;
 border-color: #26ab56;
 }
 
-/* قائمة اختيار الجودات المتاحة */
+/* قائمة اختيار الجودات المتاحة فوق زر الجودة */
 .quality-picker-popup {
 display: none;
 position: fixed;
-bottom: 42px;
-right: 12px;
+bottom: 88px;
+right: 18%;
 background: rgba(16, 18, 22, 0.96);
 border: 1px solid rgba(255, 255, 255, 0.22);
 border-radius: 8px;
@@ -210,7 +203,7 @@ padding: 6px;
 z-index: 10004;
 flex-direction: column;
 gap: 4px;
-min-width: 78px;
+min-width: 76px;
 box-shadow: 0 8px 20px rgba(0, 0, 0, 0.75);
 }
 .quality-picker-popup.open {
@@ -234,7 +227,7 @@ font-weight: 600;
 
 #shaka-status {
 position: fixed;
-bottom: 48px;
+bottom: 92px;
 left: 50%;
 transform: translateX(-50%);
 color: #ffb74d;
@@ -351,18 +344,10 @@ ins.adsbygoogle,
     <!-- قائمة اختيار الجودات المتاحة -->
     <div id="quality-picker-popup" class="quality-picker-popup" onclick="event.stopPropagation()"></div>
 
-    <!-- أزرار صغيرة: الصوت على اليمين، ثم الجودة، ثم ملء الشاشة -->
-    <div class="clean-bottom-bar" onclick="event.stopPropagation()">
-        <button type="button" id="mute-btn" class="clean-ctrl-btn" onclick="toggleMute()" title="الصوت">
-            <i id="mute-icon" class="fa fa-volume-up" aria-hidden="true"></i>
-        </button>
-        <button type="button" id="quality-btn" class="clean-ctrl-btn" onclick="openQualityPicker(event)" title="الجودة">
-            <span id="quality-btn-label">720p</span>
-        </button>
-        <button type="button" id="fs-btn" class="clean-ctrl-btn" onclick="enterFullscreen()" title="ملء الشاشة">
-            <i class="fa fa-expand" aria-hidden="true"></i>
-        </button>
-    </div>
+    <!-- زر الجودة الصغير في المكان المحدد فوق شريط التحكم -->
+    <button type="button" id="quality-btn" class="quality-anchor-btn" onclick="openQualityPicker(event)" title="الجودة">
+        <span id="quality-btn-label">720p</span>
+    </button>
 
     <video id="shaka-video" controls autoplay playsinline></video>
     <div id="shaka-status"></div>
@@ -458,24 +443,6 @@ function exitFullscreenIfAny() {
     } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
         document.webkitExitFullscreen();
     }
-}
-
-function syncMuteIcon() {
-    const video = document.getElementById('shaka-video');
-    const icon = document.getElementById('mute-icon');
-    if (!video || !icon) return;
-    if (video.muted || video.volume === 0) {
-        icon.className = 'fa fa-volume-off';
-    } else {
-        icon.className = 'fa fa-volume-up';
-    }
-}
-
-function toggleMute() {
-    const video = document.getElementById('shaka-video');
-    if (!video) return;
-    video.muted = !video.muted;
-    syncMuteIcon();
 }
 
 function hexToBase64Url(hex) {
@@ -642,7 +609,6 @@ async function initShakaIfNeeded() {
             throw new Error('المشغل الحالي غير مدعوم على هذا الجهاز');
         }
         shakaPlayerInstance = new shaka.Player(video);
-        video.addEventListener('volumechange', syncMuteIcon);
         shakaPlayerInstance.addEventListener('error', (event) => {
             const err = event.detail || {};
             if (!navigator.onLine) {
@@ -691,7 +657,6 @@ async function openVideoPage(rawLink, epTitle) {
         }
         video.src = mpdUrl;
         updateQualityButtonLabel('MP4');
-        syncMuteIcon();
         statusEl.textContent = '';
         video.play().catch(() => {
             if (!navigator.onLine) setOfflineState(true);
@@ -717,7 +682,6 @@ async function openVideoPage(rawLink, epTitle) {
 
         await player.load(mpdUrl);
         applyDefaultAudioAnd720(player);
-        syncMuteIcon();
         statusEl.textContent = '';
         video.play().catch(() => {
             if (!navigator.onLine) setOfflineState(true);
@@ -787,7 +751,7 @@ window.addEventListener('online', function() {
 });
 
 document.getElementById('video-page').addEventListener('click', function(e) {
-    if (e.target.closest('button') || e.target.closest('#quality-picker-popup') || e.target.closest('.clean-bottom-bar')) return;
+    if (e.target.closest('button') || e.target.closest('#quality-picker-popup')) return;
     closeQualityPicker();
     enterFullscreen();
 });
