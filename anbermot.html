@@ -168,11 +168,11 @@ background: #000;
 border-radius: 0;
 }
 
-/* زر الجودة الصغير في المكان المحدد فوق شريط التحكم */
+/* زر الجودة الصغير في أقصى اليمين فوق شريط التحكم */
 .quality-anchor-btn {
 position: fixed;
-bottom: 58px;
-right: 18%;
+bottom: 62px;
+right: 12px;
 background: rgba(18, 20, 24, 0.85);
 color: #fff;
 border: 1px solid rgba(255, 255, 255, 0.25);
@@ -190,12 +190,12 @@ background: #26ab56;
 border-color: #26ab56;
 }
 
-/* قائمة اختيار الجودات المتاحة فوق زر الجودة */
+/* قائمة اختيار الجودات المتاحة في أقصى اليمين فوق زر الجودة */
 .quality-picker-popup {
 display: none;
 position: fixed;
-bottom: 88px;
-right: 18%;
+bottom: 92px;
+right: 12px;
 background: rgba(16, 18, 22, 0.96);
 border: 1px solid rgba(255, 255, 255, 0.22);
 border-radius: 8px;
@@ -227,7 +227,7 @@ font-weight: 600;
 
 #shaka-status {
 position: fixed;
-bottom: 92px;
+bottom: 96px;
 left: 50%;
 transform: translateX(-50%);
 color: #ffb74d;
@@ -344,7 +344,7 @@ ins.adsbygoogle,
     <!-- قائمة اختيار الجودات المتاحة -->
     <div id="quality-picker-popup" class="quality-picker-popup" onclick="event.stopPropagation()"></div>
 
-    <!-- زر الجودة الصغير في المكان المحدد فوق شريط التحكم -->
+    <!-- زر الجودة الصغير في أقصى اليمين فوق شريط التحكم -->
     <button type="button" id="quality-btn" class="quality-anchor-btn" onclick="openQualityPicker(event)" title="الجودة">
         <span id="quality-btn-label">720p</span>
     </button>
