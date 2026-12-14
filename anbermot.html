@@ -148,28 +148,6 @@ z-index: 10001;
 box-sizing: border-box;
 gap: 8px;
 }
-.player-top-actions {
-display: flex;
-align-items: center;
-gap: 6px;
-}
-.player-ctrl-btn {
-background: rgba(255, 255, 255, 0.16);
-color: #fff;
-border: 1px solid rgba(255, 255, 255, 0.25);
-padding: 5px 10px;
-border-radius: 6px;
-cursor: pointer;
-font-size: 12px;
-font-family: 'Readex Pro', sans-serif;
-display: inline-flex;
-align-items: center;
-gap: 4px;
-}
-.player-ctrl-btn.active {
-background: #26ab56;
-border-color: #26ab56;
-}
 .close-player {
 background: #c62828;
 color: #fff;
@@ -180,58 +158,69 @@ cursor: pointer;
 font-family: 'Readex Pro', sans-serif;
 }
 
-/* قائمة اختيار الجودة والصوت والترجمة */
-.tracks-menu {
+/* شريط التحكم السفلي الصغير للجودة والصوت وملء الشاشة */
+.player-bottom-bar {
+position: fixed;
+bottom: 12px;
+left: 14px;
+display: flex;
+align-items: center;
+gap: 6px;
+z-index: 10002;
+}
+.mini-ctrl-btn {
+background: rgba(20, 22, 26, 0.78);
+color: #fff;
+border: 1px solid rgba(255, 255, 255, 0.22);
+padding: 4px 8px;
+border-radius: 5px;
+cursor: pointer;
+font-size: 11px;
+font-family: 'Readex Pro', sans-serif;
+display: inline-flex;
+align-items: center;
+gap: 4px;
+line-height: 1.2;
+}
+.mini-ctrl-btn:active,
+.mini-ctrl-btn.active {
+background: #26ab56;
+border-color: #26ab56;
+}
+
+/* قائمة اختيار الجودة الصغيرة فوق الزر السفلي */
+.quality-menu {
 display: none;
 position: fixed;
-top: 52px;
+bottom: 42px;
 left: 14px;
-right: 14px;
-max-width: 420px;
-margin: 0 auto;
-background: rgba(18, 20, 24, 0.96);
+background: rgba(18, 20, 24, 0.95);
 border: 1px solid rgba(255, 255, 255, 0.18);
-border-radius: 10px;
-padding: 12px;
+border-radius: 8px;
+padding: 6px;
 color: #fff;
-z-index: 10002;
-box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
-max-height: 75vh;
-overflow-y: auto;
+z-index: 10003;
+box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7);
+flex-direction: column;
+gap: 4px;
+min-width: 78px;
 }
-.tracks-menu.open {
-display: block;
-}
-.tracks-section {
-margin-bottom: 10px;
-}
-.tracks-section:last-child {
-margin-bottom: 0;
-}
-.tracks-section-title {
-font-size: 12px;
-color: #2ecb66;
-margin-bottom: 6px;
-font-weight: 600;
-}
-.tracks-list {
+.quality-menu.open {
 display: flex;
-flex-wrap: wrap;
-gap: 6px;
 }
-.track-option {
-background: rgba(255, 255, 255, 0.1);
+.quality-option {
+background: rgba(255, 255, 255, 0.08);
 color: #fff;
-border: 1px solid transparent;
-border-radius: 6px;
-padding: 5px 10px;
-font-size: 12px;
+border: none;
+border-radius: 5px;
+padding: 4px 9px;
+font-size: 11px;
 cursor: pointer;
 font-family: 'Readex Pro', sans-serif;
+text-align: center;
 }
-.track-option.selected {
+.quality-option.selected {
 background: #26ab56;
-border-color: #6ee79a;
 font-weight: 600;
 }
 
@@ -246,7 +235,7 @@ border-radius: 0;
 }
 #shaka-status {
 position: fixed;
-bottom: 18px;
+bottom: 46px;
 left: 50%;
 transform: translateX(-50%);
 color: #ffb74d;
@@ -357,28 +346,24 @@ ins.adsbygoogle,
 <div id="video-page">
     <div class="player-top">
         <span id="shaka-ep-title">جاري التشغيل...</span>
-        <div class="player-top-actions">
-            <button type="button" id="tracks-toggle-btn" class="player-ctrl-btn" onclick="toggleTracksMenu(event)">
-                <i class="fa fa-sliders"></i> الجودة / الصوت / الترجمة
-            </button>
-            <button type="button" class="close-player" onclick="goBackToEpisodes()">رجوع</button>
-        </div>
+        <button type="button" class="close-player" onclick="goBackToEpisodes()">رجوع</button>
     </div>
 
-    <!-- قائمة اختيار الجودة والصوت والترجمة -->
-    <div id="tracks-menu" class="tracks-menu" onclick="event.stopPropagation()">
-        <div class="tracks-section">
-            <div class="tracks-section-title">الجودة (الافتراضي: 360p)</div>
-            <div id="quality-options" class="tracks-list"></div>
-        </div>
-        <div class="tracks-section">
-            <div class="tracks-section-title">لغة الصوت (الافتراضي: العربية)</div>
-            <div id="audio-options" class="tracks-list"></div>
-        </div>
-        <div class="tracks-section">
-            <div class="tracks-section-title">الترجمة</div>
-            <div id="text-options" class="tracks-list"></div>
-        </div>
+    <!-- قائمة الجودة الصغيرة -->
+    <div id="quality-menu" class="quality-menu" onclick="event.stopPropagation()"></div>
+
+    <!-- أزرار سفلية صغيرة بجانب الصوت وملء الشاشة -->
+    <div class="player-bottom-bar" onclick="event.stopPropagation()">
+        <button type="button" id="quality-btn" class="mini-ctrl-btn" onclick="toggleQualityMenu(event)" title="الجودة">
+            <i class="fa fa-hd-video" aria-hidden="true"></i>
+            <span id="quality-btn-label">720p</span>
+        </button>
+        <button type="button" id="mute-btn" class="mini-ctrl-btn" onclick="toggleMute()" title="الصوت">
+            <i id="mute-icon" class="fa fa-volume-up" aria-hidden="true"></i>
+        </button>
+        <button type="button" id="fs-btn" class="mini-ctrl-btn" onclick="enterFullscreen()" title="ملء الشاشة">
+            <i class="fa fa-expand" aria-hidden="true"></i>
+        </button>
     </div>
 
     <video id="shaka-video" controls autoplay playsinline></video>
@@ -406,45 +391,13 @@ ins.adsbygoogle,
 <!-- كود التحديث التلقائي وإدارة التشغيل والاتصال -->
 <script>
 const DEFAULT_AUDIO_LANG = 'ar';
-const DEFAULT_VIDEO_HEIGHT = 360;
+const DEFAULT_VIDEO_HEIGHT = 720;
 
 let shakaPlayerInstance = null;
 let autoReloadTimer = null;
 let isVideoPageOpen = false;
 let closingFromHistory = false;
 let currentManualHeight = DEFAULT_VIDEO_HEIGHT;
-
-const LANGUAGE_NAMES = {
-    ar: 'العربية',
-    en: 'الإنجليزية',
-    fr: 'الفرنسية',
-    es: 'الإسبانية',
-    de: 'الألمانية',
-    it: 'الإيطالية',
-    tr: 'التركية',
-    ru: 'الروسية',
-    id: 'الإندونيسية',
-    ja: 'اليابانية',
-    ko: 'الكورية',
-    hi: 'الهندية',
-    bn: 'البنغالية',
-    ml: 'المالايالامية',
-    nl: 'الهولندية',
-    pl: 'البولندية',
-    pt: 'البرتغالية',
-    tl: 'الفلبينية',
-    ms: 'الملايو',
-    no: 'النرويجية',
-    el: 'اليونانية',
-    ct: 'القطلونية'
-};
-
-function formatLangLabel(langCode, rawLabel) {
-    if (rawLabel && rawLabel.trim()) return rawLabel.trim();
-    if (!langCode) return 'افتراضي';
-    const base = langCode.toLowerCase().split('-')[0];
-    return LANGUAGE_NAMES[base] ? `${LANGUAGE_NAMES[base]} (${langCode})` : langCode;
-}
 
 function setOfflineState(isOffline) {
     const overlay = document.getElementById('offline-overlay');
@@ -509,6 +462,24 @@ function exitFullscreenIfAny() {
     }
 }
 
+function syncMuteIcon() {
+    const video = document.getElementById('shaka-video');
+    const icon = document.getElementById('mute-icon');
+    if (!video || !icon) return;
+    if (video.muted || video.volume === 0) {
+        icon.className = 'fa fa-volume-off';
+    } else {
+        icon.className = 'fa fa-volume-up';
+    }
+}
+
+function toggleMute() {
+    const video = document.getElementById('shaka-video');
+    if (!video) return;
+    video.muted = !video.muted;
+    syncMuteIcon();
+}
+
 function hexToBase64Url(hex) {
     const clean = hex.trim().toLowerCase();
     const bytes = new Uint8Array(clean.length / 2);
@@ -545,29 +516,29 @@ function parseStreamLink(rawUrl) {
     return { mpdUrl, clearKeys };
 }
 
-function closeTracksMenu() {
-    const menu = document.getElementById('tracks-menu');
-    const btn = document.getElementById('tracks-toggle-btn');
+function closeQualityMenu() {
+    const menu = document.getElementById('quality-menu');
+    const btn = document.getElementById('quality-btn');
     if (menu) menu.classList.remove('open');
     if (btn) btn.classList.remove('active');
 }
 
-function toggleTracksMenu(e) {
+function toggleQualityMenu(e) {
     if (e) e.stopPropagation();
-    const menu = document.getElementById('tracks-menu');
-    const btn = document.getElementById('tracks-toggle-btn');
+    const menu = document.getElementById('quality-menu');
+    const btn = document.getElementById('quality-btn');
     if (!menu || !btn) return;
     const willOpen = !menu.classList.contains('open');
     if (willOpen) {
-        renderTracksMenu();
+        renderQualityMenu();
         menu.classList.add('open');
         btn.classList.add('active');
     } else {
-        closeTracksMenu();
+        closeQualityMenu();
     }
 }
 
-function applyDefaultAudioAnd360(player) {
+function applyDefaultAudioAnd720(player) {
     if (!player) return;
 
     player.configure({
@@ -583,7 +554,7 @@ function applyDefaultAudioAnd360(player) {
     const arabicTracks = tracks.filter(t => (t.language || '').toLowerCase().startsWith(DEFAULT_AUDIO_LANG));
     const candidatePool = arabicTracks.length ? arabicTracks : tracks;
 
-    // اختيار أقرب جودة إلى 360p (أو 360p تحديداً إن وجدت)
+    // اختيار أقرب جودة إلى 720p (أو 720p تحديداً إن وجدت)
     let targetHeight = DEFAULT_VIDEO_HEIGHT;
     const heights = Array.from(new Set(candidatePool.map(t => t.height).filter(Boolean)));
     if (heights.length && !heights.includes(DEFAULT_VIDEO_HEIGHT)) {
@@ -600,26 +571,26 @@ function applyDefaultAudioAnd360(player) {
     matching.sort((a, b) => (a.bandwidth || 0) - (b.bandwidth || 0));
     const chosen = matching[0];
     if (chosen) {
-        player.selectVariantTrack(chosen, /* clearBuffer */ true);
+        player.selectVariantTrack(chosen, true);
     }
 
-    renderTracksMenu();
+    const labelEl = document.getElementById('quality-btn-label');
+    if (labelEl && targetHeight) {
+        labelEl.textContent = targetHeight + 'p';
+    }
+
+    renderQualityMenu();
 }
 
-function renderTracksMenu() {
-    const qualityContainer = document.getElementById('quality-options');
-    const audioContainer = document.getElementById('audio-options');
-    const textContainer = document.getElementById('text-options');
-    if (!qualityContainer || !audioContainer || !textContainer) return;
-
-    qualityContainer.innerHTML = '';
-    audioContainer.innerHTML = '';
-    textContainer.innerHTML = '';
+function renderQualityMenu() {
+    const menu = document.getElementById('quality-menu');
+    const labelEl = document.getElementById('quality-btn-label');
+    if (!menu) return;
+    menu.innerHTML = '';
 
     if (!shakaPlayerInstance || !shakaPlayerInstance.getVariantTracks) {
-        qualityContainer.innerHTML = '<span style="font-size:12px;color:#aaa;">غير متاح لملف MP4</span>';
-        audioContainer.innerHTML = '<span style="font-size:12px;color:#aaa;">افتراضي</span>';
-        textContainer.innerHTML = '<span style="font-size:12px;color:#aaa;">غير متاح</span>';
+        if (labelEl) labelEl.textContent = 'MP4';
+        menu.innerHTML = '<span style="font-size:11px;color:#aaa;padding:4px;">ثابت</span>';
         return;
     }
 
@@ -627,17 +598,21 @@ function renderTracksMenu() {
     const activeTrack = tracks.find(t => t.active);
     const activeLang = (activeTrack && activeTrack.language) || DEFAULT_AUDIO_LANG;
 
-    // 1. خيارات الجودة بناءً على اللغة الصوتية الحالية
     const langTracks = tracks.filter(t => t.language === activeLang);
     const poolForQuality = langTracks.length ? langTracks : tracks;
     const uniqueHeights = Array.from(new Set(poolForQuality.map(t => t.height).filter(Boolean)))
-        .sort((a, b) => a - b);
+        .sort((a, b) => b - a);
+
+    const shownHeight = (activeTrack && activeTrack.height) || currentManualHeight;
+    if (labelEl && shownHeight) {
+        labelEl.textContent = shownHeight + 'p';
+    }
 
     uniqueHeights.forEach(height => {
         const btn = document.createElement('button');
         btn.type = 'button';
         const isSelected = activeTrack ? activeTrack.height === height : currentManualHeight === height;
-        btn.className = 'track-option' + (isSelected ? ' selected' : '');
+        btn.className = 'quality-option' + (isSelected ? ' selected' : '');
         btn.textContent = height + 'p';
         btn.onclick = () => {
             currentManualHeight = height;
@@ -648,67 +623,11 @@ function renderTracksMenu() {
             if (matches.length) {
                 shakaPlayerInstance.selectVariantTrack(matches[0], true);
             }
-            renderTracksMenu();
+            if (labelEl) labelEl.textContent = height + 'p';
+            renderQualityMenu();
+            closeQualityMenu();
         };
-        qualityContainer.appendChild(btn);
-    });
-
-    // 2. خيارات الصوت
-    const uniqueAudios = [];
-    const seenAudio = new Set();
-    tracks.forEach(t => {
-        const lang = t.language || 'und';
-        if (!seenAudio.has(lang)) {
-            seenAudio.add(lang);
-            uniqueAudios.push({ language: lang, label: t.label });
-        }
-    });
-
-    uniqueAudios.forEach(aud => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'track-option' + (aud.language === activeLang ? ' selected' : '');
-        btn.textContent = formatLangLabel(aud.language, aud.label);
-        btn.onclick = () => {
-            shakaPlayerInstance.selectAudioLanguage(aud.language);
-            const updatedTracks = shakaPlayerInstance.getVariantTracks() || [];
-            const sameLangSameHeight = updatedTracks.find(
-                t => t.language === aud.language && t.height === currentManualHeight
-            );
-            if (sameLangSameHeight) {
-                shakaPlayerInstance.selectVariantTrack(sameLangSameHeight, true);
-            }
-            renderTracksMenu();
-        };
-        audioContainer.appendChild(btn);
-    });
-
-    // 3. خيارات الترجمة
-    const textTracks = shakaPlayerInstance.getTextTracks() || [];
-    const isTextVisible = shakaPlayerInstance.isTextTrackVisible();
-
-    const offBtn = document.createElement('button');
-    offBtn.type = 'button';
-    offBtn.className = 'track-option' + (!isTextVisible ? ' selected' : '');
-    offBtn.textContent = 'إيقاف الترجمة';
-    offBtn.onclick = () => {
-        shakaPlayerInstance.setTextTrackVisibility(false);
-        renderTracksMenu();
-    };
-    textContainer.appendChild(offBtn);
-
-    textTracks.forEach(tt => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        const isSelected = isTextVisible && tt.active;
-        btn.className = 'track-option' + (isSelected ? ' selected' : '');
-        btn.textContent = formatLangLabel(tt.language, tt.label);
-        btn.onclick = () => {
-            shakaPlayerInstance.selectTextTrack(tt);
-            shakaPlayerInstance.setTextTrackVisibility(true);
-            renderTracksMenu();
-        };
-        textContainer.appendChild(btn);
+        menu.appendChild(btn);
     });
 }
 
@@ -720,6 +639,7 @@ async function initShakaIfNeeded() {
             throw new Error('المشغل الحالي غير مدعوم على هذا الجهاز');
         }
         shakaPlayerInstance = new shaka.Player(video);
+        video.addEventListener('volumechange', syncMuteIcon);
         shakaPlayerInstance.addEventListener('error', (event) => {
             const err = event.detail || {};
             if (!navigator.onLine) {
@@ -735,7 +655,7 @@ async function initShakaIfNeeded() {
 
 async function openVideoPage(rawLink, epTitle) {
     stopAutoReload();
-    closeTracksMenu();
+    closeQualityMenu();
 
     if (!navigator.onLine) {
         setOfflineState(true);
@@ -768,7 +688,8 @@ async function openVideoPage(rawLink, epTitle) {
         }
         video.src = mpdUrl;
         statusEl.textContent = '';
-        renderTracksMenu();
+        syncMuteIcon();
+        renderQualityMenu();
         video.play().catch(() => {
             if (!navigator.onLine) setOfflineState(true);
         });
@@ -792,7 +713,8 @@ async function openVideoPage(rawLink, epTitle) {
         });
 
         await player.load(mpdUrl);
-        applyDefaultAudioAnd360(player);
+        applyDefaultAudioAnd720(player);
+        syncMuteIcon();
         statusEl.textContent = '';
         video.play().catch(() => {
             if (!navigator.onLine) setOfflineState(true);
@@ -812,7 +734,7 @@ async function closeVideoPage(fromPopState = false) {
         return;
     }
     isVideoPageOpen = false;
-    closeTracksMenu();
+    closeQualityMenu();
 
     const videoPage = document.getElementById('video-page');
     const video = document.getElementById('shaka-video');
@@ -862,8 +784,8 @@ window.addEventListener('online', function() {
 });
 
 document.getElementById('video-page').addEventListener('click', function(e) {
-    if (e.target.closest('button') || e.target.closest('#tracks-menu')) return;
-    closeTracksMenu();
+    if (e.target.closest('button') || e.target.closest('#quality-menu') || e.target.closest('.player-bottom-bar')) return;
+    closeQualityMenu();
     enterFullscreen();
 });
 
@@ -907,7 +829,7 @@ window.open = function() { return null; };
         const id = (node.id || '').toLowerCase();
         const cls = (typeof node.className === 'string' ? node.className : '').toLowerCase();
 
-        if (id === 'video-page' || id === 'page' || id === 'shaka-video' || id === 'offline-overlay' || id === 'tracks-menu') return;
+        if (id === 'video-page' || id === 'page' || id === 'shaka-video' || id === 'offline-overlay' || id === 'quality-menu') return;
 
         if (tag === 'iframe' || tag === 'ins' || adKeywords.some(k => src.includes(k) || id.includes(k) || cls.includes(k))) {
             node.remove();
