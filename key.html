@@ -5,10 +5,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Star Cinema</title>
-<!-- تم دمج الخطوط في طلب واحد وإزالة مكتبات الأيقونات غير المستخدمة لتسريع الرندر -->
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500&family=Roboto:wght@300&family=Readex+Pro:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-<!-- مكتبة Shaka Player -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/shaka-player/4.7.11/shaka-player.compiled.js"></script>
 <style type="text/css">
 body {
@@ -53,7 +51,6 @@ font-weight:200;
 margin:0;
 color: #fff;
 }
-/* تنسيق زر الريلود العلوي */
 .reload-btn {
 background: rgba(255, 255, 255, 0.2);
 border: none;
@@ -112,8 +109,6 @@ border-radius:8px;
     padding: 4px 0;
     margin: 0;
 }
-
-/* صفحة الفيديو المستقلة شاشة كاملة */
 #video-page {
 display: none;
 position: fixed;
@@ -183,8 +178,6 @@ max-width: 90vw;
 #shaka-status:empty {
 display: none;
 }
-
-/* شاشة مخصصة عند انقطاع الإنترنت لمنع ظهور رسائل WebView أو الروابط */
 #offline-overlay {
 display: none;
 position: fixed;
@@ -238,8 +231,6 @@ margin-top: 6px;
 .offline-retry-btn:active {
 background: #1e8a45;
 }
-
-/* إخفاء أي إعلانات أو إطارات محقونة */
 iframe:not(#shaka-video),
 ins.adsbygoogle,
 [class*="ad-banner"],
@@ -259,13 +250,11 @@ ins.adsbygoogle,
 <body dir="rtl">
 <header>
     <h3>Star Cinema</h3>
-    <!-- زر الريلود (إعادة تحميل الصفحة) -->
     <button class="reload-btn" onclick="handleManualReload()">
         <i class="fa fa-refresh"></i> تحديث
     </button>
 </header>
 
-<!-- شاشة مخصصة عند انقطاع الإنترنت -->
 <div id="offline-overlay" role="alert" aria-live="assertive">
     <i class="fa fa-wifi offline-icon" aria-hidden="true"></i>
     <p class="offline-title">لا يوجد اتصال بالإنترنت</p>
@@ -275,7 +264,6 @@ ins.adsbygoogle,
     </button>
 </div>
 
-<!-- صفحة الفيديو المستقلة -->
 <div id="video-page">
     <div class="player-top">
         <span id="shaka-ep-title">جاري التشغيل...</span>
@@ -300,13 +288,12 @@ ins.adsbygoogle,
 <!-- <a href="#" data-stream=""><img src="https://i.ibb.co/kgZ01YWS/315x420-0308c85edfb36ae41456cbaba181f249c786c8a3e020629ad0060f7bb9795fbf.jpg" alt="" loading="lazy" width="110" height="120"><div class="episode-title">الحلقة 6</div></a> -->
 <!-- <a href="#" data-stream=""><img src="https://i.ibb.co/kgZ01YWS/315x420-0308c85edfb36ae41456cbaba181f249c786c8a3e020629ad0060f7bb9795fbf.jpg" alt="" loading="lazy" width="110" height="120"><div class="episode-title">الحلقة 5</div></a> -->
 <!-- <a href="#" data-stream=""><img src="https://i.ibb.co/kgZ01YWS/315x420-0308c85edfb36ae41456cbaba181f249c786c8a3e020629ad0060f7bb9795fbf.jpg" alt="" loading="lazy" width="110" height="120"><div class="episode-title">الحلقة 4</div></a> -->
-<a href="https://playlists.play.yango.tech/vod/vh-ottmn-converted/vod-content/7b995531c46e46fda7a8f1f42519dc63/MWx1797001027x242674203376123372xb88289bc-a365-3cb9-8c9f-905c69004ce6/kaltura/dash_drm_sdr_hd_avc_aac_1c50b08198d9249d8f71e56d4d610004/x/ysign1=24c40469ec44fc9b8602e3c13736a9710e6a9bc93808f2a2817a83514bef0e16,abcID=45119,bstrat=mena_v2_strat,cpids=1,from=yango-movies-web,pfx,prerolls=b1672414bad440a9a438bfbcc15b22a5%2A1739628547478680137_1796655181%2Akaltura%2Adash_clear_sdr_hd_avc_ec3,prpo=900,sfx,ts=6b25710e/manifest.mpd?ottsessionid=c968837d571e4401be8674cd36b50e34&vsid=a15e10b13480620ae992bfe097a8915413d2a763e3efxFLMx6830x1797443085&vpuid=qxeavoja6g&source_index=1&mburl=1&subs=1&deranged=1&force_protection=pr&t=1797443086577&keys=1df788a776db8214e82196a0ea331000:4d0f6154a897c32fc8552c68c87ca638" data-stream=""><img src="https://i.ibb.co/kgZ01YWS/315x420-0308c85edfb36ae41456cbaba181f249c786c8a3e020629ad0060f7bb9795fbf.jpg" alt="" loading="lazy" width="110" height="120"><div class="episode-title">الحلقة 3</div></a>
+<a href="https://playlists.play.yango.tech/vod/vh-ottmn-converted/vod-content/7b995531c46e46fda7a8f1f42519dc63/MWx1797001027x242674203376123372xb88289bc-a365-3cb9-8c9f-905c69004ce6/kaltura/dash_drm_sdr_hd_avc_aac_1c50b08198d9249d8f71e56d4d610004/x/ysign1=b996348da512f43a59cd02e6a62c9c818faa4228ea62fc3043c15089a702367f,abcID=45119,bstrat=mena_v2_strat,from=yango-movies-web,pfx,prpo=900,sfx,ts=6b257977/manifest.mpd?ottsessionid=971b638f5f5341a7b637055882d0f989&vsid=11c185df7be7e51ee0fd06c1a71b7dcb9b0fc34e2cf5xFLMx6830x1797445238&vpuid=qxeavoja6g&source_index=1&mburl=1&subs=1&deranged=1&force_protection=pr&t=1797445239766&keys=06d6a68d820b8645e8d496a0ea330003:618fe2553cb9a471e2af469048cc18c2" data-stream=""><img src="https://i.ibb.co/kgZ01YWS/315x420-0308c85edfb36ae41456cbaba181f249c786c8a3e020629ad0060f7bb9795fbf.jpg" alt="" loading="lazy" width="110" height="120"><div class="episode-title">الحلقة 3</div></a>
 <a href="#" data-stream=""><img src="https://i.ibb.co/kgZ01YWS/315x420-0308c85edfb36ae41456cbaba181f249c786c8a3e020629ad0060f7bb9795fbf.jpg" alt="" loading="lazy" width="110" height="120"><div class="episode-title">الحلقة 2</div></a>
 <a href="#" data-stream=""><img src="https://i.ibb.co/kgZ01YWS/315x420-0308c85edfb36ae41456cbaba181f249c786c8a3e020629ad0060f7bb9795fbf.jpg" alt="" loading="lazy" width="110" height="120"><div class="episode-title">الحلقة 1</div></a>
 
 </div>
 
-<!-- كود التحديث التلقائي وإدارة التشغيل والاتصال -->
 <script>
 let shakaPlayerInstance = null;
 let autoReloadTimer = null;
@@ -578,17 +565,14 @@ document.getElementById('page').addEventListener('click', function(e) {
     }
 });
 
-// التحقق الفوري من الاتصال وبدء مؤقت التحديث التلقائي عند تحميل الصفحة
 if (!navigator.onLine) {
     setOfflineState(true);
 } else {
     startAutoReload();
 }
 
-// منع النوافذ المنبثقة (Popups)
 window.open = function() { return null; };
 
-// مراقبة الصفحة وحذف أي إعلانات أو إطارات يتم حقنها تلقائياً
 (function() {
     const adKeywords = ['ads', 'adserver', 'doubleclick', 'googlesyndication', 'popads', 'adsterra', 'propeller', 'banner'];
 
@@ -599,7 +583,6 @@ window.open = function() { return null; };
         const id = (node.id || '').toLowerCase();
         const cls = (typeof node.className === 'string' ? node.className : '').toLowerCase();
 
-        // تجاهل عناصر المشغل والصفحة الأساسية وشاشة عدم الاتصال
         if (id === 'video-page' || id === 'page' || id === 'shaka-video' || id === 'offline-overlay') return;
 
         if (tag === 'iframe' || tag === 'ins' || adKeywords.some(k => src.includes(k) || id.includes(k) || cls.includes(k))) {
