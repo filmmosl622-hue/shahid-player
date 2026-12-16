@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>اختبار Shaka Player عبر Proxy</title>
+<title>مشغل Shaka Player عبر Proxy</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/shaka-player/4.7.11/shaka-player.compiled.js"></script>
 <style>
   body {
@@ -34,14 +34,25 @@
     direction: ltr;
     box-sizing: border-box;
   }
+  .actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
   button {
     padding: 10px 18px;
     border: none;
     border-radius: 8px;
-    background: #22c55e;
-    color: #000;
     font-weight: bold;
     cursor: pointer;
+  }
+  .btn-play {
+    background: #22c55e;
+    color: #000;
+  }
+  .btn-stop {
+    background: #334155;
+    color: #fff;
   }
   video {
     width: 100%;
@@ -66,11 +77,15 @@
   <label for="proxyBase">عنوان البروكسي (Proxy Base URL)</label>
   <input id="proxyBase" type="text" value="http://localhost:3000/?url=">
 
-  <label for="streamInput">رابط MPD (مع &amp;keys=KID:KEY في النهاية إن وُجد)</label>
-  <input id="streamInput" type="text" value="https://playlists.play.yango.tech/vod/vh-ottmn-converted/vod-content/7b995531c46e46fda7a8f1f42519dc63/MWx1797001027x242674203376123372xb88289bc-a365-3cb9-8c9f-905c69004ce6/kaltura/dash_drm_sdr_hd_avc_aac_1c50b08198d9249d8f71e56d4d610004/x/ysign1=b996348da512f43a59cd02e6a62c9c818faa4228ea62fc3043c15089a702367f,abcID=45119,bstrat=mena_v2_strat,from=yango-movies-web,pfx,prpo=900,sfx,ts=6b257977/manifest.mpd?ottsessionid=971b638f5f5341a7b637055882d0f989&vsid=11c185df7be7e51ee0fd06c1a71b7dcb9b0fc34e2cf5xFLMx6830x1797445238&vpuid=qxeavoja6g&source_index=1&mburl=1&subs=1&deranged=1&force_protection=pr&t=1797445239766&keys=06d6a68d820b8645e8d496a0ea330003:618fe2553cb9a471e2af469048cc18c2">
+  <label for="streamInput">رابط MPD (يدعم dash_clear بدون مفاتيح أو مع &amp;keys=KID:KEY)</label>
+  <input id="streamInput" type="text" value="https://playlists.play.yango.tech/vod/vh-ottmn-converted/vod-content/9fac1ee60c164e6c8e2a0f2c47c0cec3/22276881x1796290861x0a982b15-ddaf-4037-956a-e2ffe443c7bf/kaltura/dash_clear_sdr_hd_avc_aac_4942d195451e592ff1cb67498938c7a3/x/ysign1=36a9b662e46564610511e855d472875638b49d006928c3f4b6885a82059f0543,abcID=45119,bstrat=mena_v2_strat,from=yango-movies-web,pfx,prpo=900,sfx,ts=6b257f73/manifest.mpd?ottsessionid=a45ad63068b749e9a91d20b614835d15&vsid=0cadfec80218d9f904f000e7c92b4a0a8cd9e1e7496bxFLMx6830x1797446770&vpuid=qxeavoja6g&source_index=1&mburl=1&subs=1&deranged=1&t=1797446771329&selected_id=vid0">
 
-  <button onclick="startPlayback()">تشغيل البث</button>
-  <div id="status">جاهز</div>
+  <div class="actions">
+    <button class="btn-play" onclick="startPlayback()">تشغيل البث</button>
+    <button class="btn-stop" onclick="stopPlayback()">إيقاف</button>
+  </div>
+
+  <div id="status">جاهز للتجربة</div>
   <video id="video" controls autoplay playsinline></video>
 </div>
 
@@ -131,7 +146,7 @@ async function ensurePlayer() {
 
   player.addEventListener('error', (e) => {
     const err = e.detail || {};
-    setStatus(`خطأ تشغيل: code=${err.code} | category=${err.category}`);
+    setStatus(`خطأ أثناء التشغيل: code=${err.code} | category=${err.category} | message=${err.message || ''}`);
   });
 
   if (!filterRegistered) {
@@ -154,10 +169,12 @@ async function startPlayback() {
   const { mpdUrl, clearKeys } = parseStreamLink(raw);
 
   try {
-    setStatus('جاري التحميل عبر البروكسي...');
+    setStatus('جاري طلب المانيفست عبر البروكسي...');
     const p = await ensurePlayer();
+
+    const drmConfig = Object.keys(clearKeys).length > 0 ? { clearKeys } : {};
     p.configure({
-      drm: { clearKeys },
+      drm: drmConfig,
       streaming: {
         bufferingGoal: 20,
         rebufferingGoal: 5
@@ -169,11 +186,23 @@ async function startPlayback() {
       : mpdUrl;
 
     await p.load(initialUrl);
-    setStatus('تم تحميل المانيفست؛ جاري التشغيل...');
+    setStatus('تم تحميل المانيفست بنجاح؛ جاري التشغيل...');
     await document.getElementById('video').play().catch(() => {});
   } catch (err) {
     setStatus(`فشل التشغيل:\nCode: ${err.code || '-'}\nMessage: ${err.message || err}`);
   }
+}
+
+async function stopPlayback() {
+  const video = document.getElementById('video');
+  video.pause();
+  video.removeAttribute('src');
+  if (player) {
+    try {
+      await player.unload();
+    } catch (e) {}
+  }
+  setStatus('تم الإيقاف');
 }
 </script>
 </body>
