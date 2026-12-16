@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>مشغل Shaka Player - اختبار البث والمفتاح</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/shaka-player/4.7.11/shaka-player.compiled.js"></script>
+<title>اختبار DASH عبر dash.js + Proxy</title>
+<script src="https://cdn.dashjs.org/latest/dash.all.min.js"></script>
 <style>
   body {
     margin: 0;
@@ -49,7 +49,7 @@
     cursor: pointer;
     font-size: 14px;
   }
-  .btn-play { background: #22c55e; color: #000; }
+  .btn-play { background: #38bdf8; color: #000; }
   .btn-stop { background: #334155; color: #fff; }
   video {
     width: 100%;
@@ -72,58 +72,35 @@
 </head>
 <body>
 <div class="wrap">
-  <h3>مشغل Shaka Player عبر البروكسي</h3>
+  <h3>مشغل DASH (dash.js) عبر البروكسي</h3>
 
-  <label for="proxyBase">عنوان البروكسي (اتركه فارغاً للتشغيل المباشر بدون بروكسي)</label>
+  <label for="proxyBase">عنوان البروكسي (اتركه فارغاً للتشغيل المباشر)</label>
   <input id="proxyBase" type="text" value="http://localhost:3000/?url=">
 
-  <label for="mpdInput">رابط الـ MPD</label>
-  <input id="mpdInput" type="text" value="https://playlists.play.yango.tech/vod/vh-ottmn-converted/vod-content/7b995531c46e46fda7a8f1f42519dc63/MWx1797001027x242674203376123372xb88289bc-a365-3cb9-8c9f-905c69004ce6/kaltura/dash_drm_sdr_hd_avc_aac_1c50b08198d9249d8f71e56d4d610004/x/ysign1=401c826eba1c6266ebd4caaa781cf3f4424ad4fabf520dcd4ec067c3561b7c95,abcID=45119,bstrat=mena_v2_strat,from=yango-movies-web,pfx,prpo=900,sfx,ts=6b25af65/manifest.mpd?ottsessionid=037fbe24748b4bbb8ce9318e75cefd48&vsid=712f91f10fb48f333893568f669f62135c7bc8cd4072xFLMx6830x1797459042&vpuid=qxeavoja6g&source_index=1&mburl=1&subs=1&deranged=1&force_protection=pr&t=1797459043738">
+  <label for="mpdUrl">رابط الـ MPD</label>
+  <input id="mpdUrl" type="text" value="https://playlists.play.yango.tech/vod/vh-ottmn-converted/vod-content/9fac1ee60c164e6c8e2a0f2c47c0cec3/22276881x1796290861x0a982b15-ddaf-4037-956a-e2ffe443c7bf/kaltura/dash_clear_sdr_hd_avc_aac_4942d195451e592ff1cb67498938c7a3/x/ysign1=36a9b662e46564610511e855d472875638b49d006928c3f4b6885a82059f0543,abcID=45119,bstrat=mena_v2_strat,from=yango-movies-web,pfx,prpo=900,sfx,ts=6b257f73/manifest.mpd?ottsessionid=a45ad63068b749e9a91d20b614835d15&vsid=0cadfec80218d9f904f000e7c92b4a0a8cd9e1e7496bxFLMx6830x1797446770&vpuid=qxeavoja6g&source_index=1&mburl=1&subs=1&deranged=1&t=1797446771329&selected_id=vid0">
 
-  <label for="keyInput">المفتاح بصيغة KID:KEY (اختياري لروابط dash_clear)</label>
-  <input id="keyInput" type="text" value="06d6a68d820b8645e8d496a0ea330003:618fe2553cb9a471e2af469048cc18c2">
+  <label for="keyStr">المفتاح بصيغة KID:KEY (اختياري؛ اتركه فارغاً لـ dash_clear)</label>
+  <input id="keyStr" type="text" value="">
 
   <div class="row">
-    <button class="btn-play" onclick="startPlayback()">تشغيل الفيديو</button>
-    <button class="btn-stop" onclick="stopPlayback()">إيقاف</button>
+    <button class="btn-play" onclick="playDash()">تشغيل DASH</button>
+    <button class="btn-stop" onclick="stopDash()">إيقاف</button>
   </div>
 
   <video id="video" controls autoplay playsinline></video>
-  <div id="status">جاهز للتشغيل...</div>
+  <div id="status">جاهز للتجربة...</div>
 </div>
 
 <script>
-let player = null;
-let filterRegistered = false;
+let dashInstance = null;
 
 function setStatus(msg) {
   document.getElementById('status').textContent = msg;
 }
 
-function hexToBase64Url(hex) {
-  const clean = hex.trim().toLowerCase();
-  const bytes = new Uint8Array(clean.length / 2);
-  for (let i = 0; i < clean.length; i += 2) {
-    bytes[i / 2] = parseInt(clean.substr(i, 2), 16);
-  }
-  let bin = '';
-  for (let i = 0; i < bytes.length; i++) {
-    bin += String.fromCharCode(bytes[i]);
-  }
-  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-
-function buildClearKeys(rawKeyStr) {
-  const clearKeys = {};
-  if (!rawKeyStr || !rawKeyStr.trim()) return clearKeys;
-  rawKeyStr.trim().split(',').forEach(pair => {
-    const cleanPair = pair.replace(/^--key\s+/i, '').trim();
-    const [kid, key] = cleanPair.split(':');
-    if (kid && key) {
-      clearKeys[hexToBase64Url(kid)] = hexToBase64Url(key);
-    }
-  });
-  return clearKeys;
+function cleanHex(str) {
+  return str.replace(/^--key\s+/i, '').replace(/-/g, '').trim().toLowerCase();
 }
 
 function shouldProxy(url, proxyBase) {
@@ -131,70 +108,74 @@ function shouldProxy(url, proxyBase) {
   return /yango\.(tech|com)|yandex\.net|akamaized\.net/i.test(url);
 }
 
-async function initPlayer() {
-  if (player) return player;
-  shaka.polyfill.installAll();
-  if (!shaka.Player.isBrowserSupported()) {
-    throw new Error('المتصفح لا يدعم Shaka Player');
-  }
+function playDash() {
+  const proxyBase = document.getElementById('proxyBase').value.trim();
+  const rawMpd = document.getElementById('mpdUrl').value.trim();
+  const rawKey = document.getElementById('keyStr').value.trim();
   const video = document.getElementById('video');
-  player = new shaka.Player(video);
 
-  player.addEventListener('error', (e) => {
-    const err = e.detail || {};
-    setStatus(`خطأ Shaka:\nCode: ${err.code}\nCategory: ${err.category}\nMessage: ${err.message || ''}`);
+  if (!rawMpd) {
+    setStatus('من فضلك أدخل رابط MPD أولاً.');
+    return;
+  }
+
+  if (dashInstance) {
+    dashInstance.reset();
+    dashInstance = null;
+  }
+
+  dashInstance = dashjs.MediaPlayer().create();
+
+  // تمرير طلبات المانيفست والأجزاء عبر البروكسي
+  dashInstance.extend('RequestModifier', function () {
+    return {
+      modifyRequestHeader: function (xhr) {
+        return xhr;
+      },
+      modifyRequestURL: function (url) {
+        if (shouldProxy(url, proxyBase)) {
+          return proxyBase + encodeURIComponent(url);
+        }
+        return url;
+      }
+    };
+  }, true);
+
+  // إضافة ClearKey إذا تم إدخال KID:KEY
+  if (rawKey) {
+    const [kidRaw, keyRaw] = rawKey.split(':');
+    if (kidRaw && keyRaw) {
+      const kid = cleanHex(kidRaw);
+      const key = cleanHex(keyRaw);
+      dashInstance.setProtectionData({
+        'org.w3.clearkey': {
+          clearkeys: { [kid]: key }
+        }
+      });
+    }
+  }
+
+  dashInstance.on(dashjs.MediaPlayer.events.ERROR, function (e) {
+    setStatus('خطأ في dash.js:\n' + JSON.stringify(e.error || e));
   });
 
-  if (!filterRegistered) {
-    player.getNetworkingEngine().registerRequestFilter((type, request) => {
-      const proxyBase = document.getElementById('proxyBase').value.trim();
-      const uri = request.uris && request.uris[0];
-      if (uri && shouldProxy(uri, proxyBase)) {
-        request.uris = [proxyBase + encodeURIComponent(uri)];
-      }
-    });
-    filterRegistered = true;
-  }
-  return player;
+  dashInstance.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED, function () {
+    setStatus('تم تهيئة البث بنجاح؛ جاري التشغيل...');
+  });
+
+  setStatus('جاري تحميل المانيفست عبر dash.js...');
+  dashInstance.initialize(video, rawMpd, true);
 }
 
-async function startPlayback() {
-  const proxyBase = document.getElementById('proxyBase').value.trim();
-  const mpdUrl = document.getElementById('mpdInput').value.trim();
-  const keyStr = document.getElementById('keyInput').value.trim();
-  const clearKeys = buildClearKeys(keyStr);
-
-  try {
-    setStatus('جاري تحميل المانيفست...');
-    const p = await initPlayer();
-
-    p.configure({
-      drm: Object.keys(clearKeys).length ? { clearKeys } : {},
-      streaming: {
-        bufferingGoal: 20,
-        rebufferingGoal: 5
-      }
-    });
-
-    const loadUrl = shouldProxy(mpdUrl, proxyBase)
-      ? proxyBase + encodeURIComponent(mpdUrl)
-      : mpdUrl;
-
-    await p.load(loadUrl);
-    setStatus('تم تحميل المانيفست بنجاح! جاري التشغيل...');
-    await document.getElementById('video').play().catch(() => {});
-  } catch (err) {
-    setStatus(`فشل التشغيل:\nCode: ${err.code || '-'}\nMessage: ${err.message || err}`);
+function stopDash() {
+  if (dashInstance) {
+    dashInstance.reset();
+    dashInstance = null;
   }
-}
-
-async function stopPlayback() {
   const video = document.getElementById('video');
   video.pause();
-  if (player) {
-    try { await player.unload(); } catch (e) {}
-  }
-  setStatus('تم الإيقاف');
+  video.removeAttribute('src');
+  setStatus('تم الإيقاف.');
 }
 </script>
 </body>
