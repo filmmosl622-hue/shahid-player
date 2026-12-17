@@ -1,492 +1,179 @@
-\<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>مشغل DASH & ClearKey — تشغيل تلقائي</title>
+  <title>مشغل DASH & ClearKey</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/shaka-player/4.7.11/shaka-player.compiled.min.js"></script>
-  <script src="https://cdn.dashjs.org/latest/dash.all.min.js"></script>
   <style>
-    :root {
-      --bg: #0b1120;
-      --card: #162032;
-      --input: #0b1120;
-      --border: #2c3b55;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #3b82f6;
-      --accent-hover: #2563eb;
-      --success: #22c55e;
-      --danger: #ef4444;
-      --warn: #f59e0b;
-    }
-
     * { box-sizing: border-box; }
-
     body {
       margin: 0;
-      padding: 18px;
+      padding: 20px;
       font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      background: #0b1120;
+      color: #f8fafc;
     }
-
-    .container {
-      max-width: 960px;
+    .box {
+      max-width: 920px;
       margin: 0 auto;
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
+      background: #162032;
+      border: 1px solid #2c3b55;
       border-radius: 14px;
       padding: 18px;
-      margin-bottom: 16px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
     }
-
-    h1 {
-      margin: 0 0 6px;
-      font-size: 1.3rem;
-    }
-
-    .subtitle {
-      margin: 0 0 16px;
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 12px;
-    }
-
-    .span-2 {
-      grid-column: span 2;
-    }
-
-    .full {
-      grid-column: 1 / -1;
-    }
-
     label {
       display: block;
-      font-size: 0.84rem;
-      color: var(--muted);
-      margin-bottom: 6px;
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin: 10px 0 6px;
     }
-
-    input, select {
+    input {
       width: 100%;
       padding: 10px 12px;
       border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--input);
-      color: var(--text);
-      font-size: 0.9rem;
+      border: 1px solid #2c3b55;
+      background: #0b1120;
+      color: #f8fafc;
       direction: ltr;
       text-align: left;
+      font-size: 0.9rem;
     }
-
-    input:focus, select:focus {
-      outline: none;
-      border-color: var(--accent);
-    }
-
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 12px;
-      font-size: 0.88rem;
-      color: #cbd5e1;
-    }
-
-    .toggle-row input[type="checkbox"] {
-      width: auto;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
-
-    .actions {
+    .btns {
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
       margin-top: 14px;
     }
-
     button {
       padding: 10px 16px;
       border: none;
       border-radius: 10px;
-      font-size: 0.92rem;
       font-weight: 600;
       cursor: pointer;
-      transition: 0.15s ease;
     }
-
-    .btn-play {
-      background: var(--accent);
-      color: #fff;
-    }
-
-    .btn-play:hover {
-      background: var(--accent-hover);
-    }
-
-    .btn-clear {
-      background: #334155;
-      color: var(--text);
-    }
-
-    .btn-clear:hover {
-      background: #475569;
-    }
-
-    .btn-reset {
-      background: #7f1d1d;
-      color: #fecaca;
-    }
-
-    .btn-reset:hover {
-      background: #991b1b;
-    }
-
+    .play { background: #3b82f6; color: #fff; }
+    .test { background: #334155; color: #f8fafc; }
     video {
       width: 100%;
-      max-height: 540px;
+      max-height: 500px;
       background: #000;
       border-radius: 12px;
+      margin-top: 16px;
       display: block;
     }
-
     .status {
       margin-top: 12px;
       padding: 12px;
       border-radius: 10px;
       background: #090f1c;
-      border: 1px solid var(--border);
+      border: 1px solid #2c3b55;
       font-family: Consolas, monospace;
       font-size: 0.84rem;
-      line-height: 1.5;
       white-space: pre-wrap;
       word-break: break-all;
       direction: ltr;
       text-align: left;
-      color: #e2e8f0;
+      color: #22c55e;
     }
-
-    .badge-ok { color: var(--success); }
-    .badge-err { color: var(--danger); }
-    .badge-warn { color: var(--warn); }
-
-    @media (max-width: 760px) {
-      .grid { grid-template-columns: 1fr; }
-      .span-2 { grid-column: auto; }
-    }
+    .err { color: #ef4444; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="card">
-      <h1>مشغل MPEG-DASH عبر البروكسي (تشغيل تلقائي وحفظ فوري)</h1>
-      <p class="subtitle">يحفظ إعداداتك تلقائياً ويبدأ التشغيل بمجرد فتح الصفحة إذا كان هناك رابط MPD محفوظ أو مرسل في الرابط.</p>
+  <div class="box">
+    <h2>مشغل Yango / DASH عبر البروكسي</h2>
 
-      <div class="grid">
-        <div>
-          <label for="engine">محرك التشغيل</label>
-          <select id="engine">
-            <option value="shaka" selected>Shaka Player</option>
-            <option value="dashjs">dash.js</option>
-          </select>
-        </div>
+    <label for="streamUrl">الرابط (يفضل manifest.mpd كامل — أو رابط الجزء المرسل)</label>
+    <input id="streamUrl" type="text" value="http://localhost:3000/?url=https%3A%2F%2Fext-yango-egcai01teeg-04.cdn.yango.tech%2Flid%3D1739%2Fvod%2Fvh-ottmn-converted%2Fvod-content%2F7b995531c46e46fda7a8f1f42519dc63%2FMWx1797001027x242674203376123372xb88289bc-a365-3cb9-8c9f-905c69004ce6%2Fkaltura%2Fdash_drm_sdr_hd_avc_aac_1c50b08198d9249d8f71e56d4d610004%2Fx%2Fysign1%3D253a3ac7ac26daec6d1ed53ae761d114b17dd80372a6a65518e2af500760443d%2CabcID%3D45119%2Cfps%3D25.00%2Clabel%3D1080p%2Cpfx%2Cprpo%3D900%2Csecret_version%3Dver-1%2Cstream_type%3DDASH%2Cts%3D6b25cfef%2Cvbrt%3D7231%2Cvcodec%3Dh264%2Cvh%3D1080%2Cvw%3D1920%2Fvid0%2Ffragment-2-v1.m4s%3Fderanged%3D1%26source_index%3D1%26vpuid%3Dqxeavoja6g%26vsid%3D4f382e20c2b5f23ff7874037bfd3971b1d4f5e5b3d58xFLMx6830x1797464366" />
 
-        <div class="span-2">
-          <label for="proxyBase">رابط البروكسي (اتركه فارغاً للتشغيل المباشر بدون بروكسي)</label>
-          <input id="proxyBase" type="text" value="http://localhost:3000/?url=" placeholder="http://localhost:3000/?url=" />
-        </div>
+    <label for="keyInput">مفتاح ClearKey بصيغة KID:KEY (للمحتوى المشفر MPD)</label>
+    <input id="keyInput" type="text" value="06d6a68d820b8645e8d496a0ea330003:618fe2553cb9a471e2af469048cc18c2" />
 
-        <div class="full">
-          <label for="mpdUrl">رابط ملف المانيفست الكامل (MPD)</label>
-          <input id="mpdUrl" type="text" placeholder="https://.../manifest.mpd?..." />
-        </div>
-
-        <div class="full">
-          <label for="keyStr">مفتاح ClearKey بصيغة KID:KEY (اتركه فارغاً إذا كان dash_clear)</label>
-          <input id="keyStr" type="text" value="06d6a68d820b8645e8d496a0ea330003:618fe2553cb9a471e2af469048cc18c2" placeholder="KID:KEY" />
-        </div>
-      </div>
-
-      <label class="toggle-row">
-        <input id="autoPlayOnLoad" type="checkbox" checked />
-        تشغيل تلقائي عند فتح الصفحة إذا كان رابط الـ MPD موجوداً
-      </label>
-
-      <div class="actions">
-        <button class="btn-play" id="playBtn" type="button">تشغيل وحفظ</button>
-        <button class="btn-clear" id="stopBtn" type="button">إيقاف</button>
-        <button class="btn-reset" id="clearSavedBtn" type="button">مسح المحفوظات</button>
-      </div>
+    <div class="btns">
+      <button class="play" id="playBtn" type="button">تشغيل تلقائي / فوري</button>
+      <button class="test" id="checkProxyBtn" type="button">فحص وصول الرابط عبر البروكسي</button>
     </div>
 
-    <div class="card">
-      <video id="video" controls autoplay playsinline></video>
-      <div id="status" class="status badge-warn">في انتظار رابط MPD للتشغيل...</div>
-    </div>
+    <video id="video" controls autoplay playsinline></video>
+    <div id="status" class="status">جاهز...</div>
   </div>
 
   <script>
-    const STORAGE_KEY = 'yango_dash_player_state_v1';
-
-    let shakaPlayer = null;
-    let dashPlayer = null;
-    let currentOriginMpdUrl = '';
-
     const videoEl = document.getElementById('video');
+    const urlEl = document.getElementById('streamUrl');
+    const keyEl = document.getElementById('keyInput');
     const statusEl = document.getElementById('status');
-    const engineEl = document.getElementById('engine');
-    const proxyEl = document.getElementById('proxyBase');
-    const mpdEl = document.getElementById('mpdUrl');
-    const keyEl = document.getElementById('keyStr');
-    const autoPlayEl = document.getElementById('autoPlayOnLoad');
+    let player = null;
 
-    function setStatus(msg, mode = 'ok') {
-      statusEl.className = 'status ' + (mode === 'err' ? 'badge-err' : mode === 'warn' ? 'badge-warn' : 'badge-ok');
+    function logStatus(msg, isErr = false) {
+      statusEl.className = 'status' + (isErr ? ' err' : '');
       statusEl.textContent = msg;
     }
 
-    function saveState() {
-      const state = {
-        engine: engineEl.value,
-        proxyBase: proxyEl.value,
-        mpdUrl: mpdEl.value.trim(),
-        keyStr: keyEl.value.trim(),
-        autoPlayOnLoad: autoPlayEl.checked
-      };
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (_) {}
+    function parseClearKey(val) {
+      if (!val || !val.includes(':')) return null;
+      const [kidRaw, keyRaw] = val.split(':');
+      const kid = (kidRaw || '').replace(/[^0-9a-fA-F]/g, '').toLowerCase();
+      const key = (keyRaw || '').replace(/[^0-9a-fA-F]/g, '').toLowerCase();
+      return (kid.length === 32 && key.length === 32) ? { [kid]: key } : null;
     }
 
-    function loadState() {
+    async function checkReachability() {
+      const target = urlEl.value.trim();
+      if (!target) return logStatus('أدخل الرابط أولاً.', true);
+      logStatus('جاري فحص الرابط...\n' + target);
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const s = JSON.parse(raw);
-          if (s.engine) engineEl.value = s.engine;
-          if (typeof s.proxyBase === 'string') proxyEl.value = s.proxyBase;
-          if (typeof s.mpdUrl === 'string') mpdEl.value = s.mpdUrl;
-          if (typeof s.keyStr === 'string') keyEl.value = s.keyStr;
-          if (typeof s.autoPlayOnLoad === 'boolean') autoPlayEl.checked = s.autoPlayOnLoad;
+        const res = await fetch(target);
+        logStatus(`الرد من السيرفر/البروكسي:\nStatus: ${res.status} ${res.statusText}\nType: ${res.headers.get('content-type') || '-'}\nSize: ${res.headers.get('content-length') || '-'}`, !res.ok);
+      } catch (e) {
+        logStatus('فشل الوصول للرابط (تأكد أن البروكسي شغال في الخلفية):\n' + e.message, true);
+      }
+    }
+
+    async function startStream() {
+      const rawUrl = urlEl.value.trim();
+      if (!rawUrl) return logStatus('أدخل الرابط أولاً.', true);
+
+      if (player) {
+        try { await player.destroy(); } catch (_) {}
+        player = null;
+      }
+
+      // لو الرابط ملف .m4s مباشر وليس manifest.mpd
+      if (/\.m4s(\?|$)/i.test(rawUrl)) {
+        logStatus('الرابط يشير لجزء (.m4s) وليس manifest.mpd. جاري محاولة تشغيله مباشرة...\n' + rawUrl);
+        videoEl.src = rawUrl;
+        try {
+          await videoEl.play();
+          logStatus('تم تشغيل الجزء مباشرة.');
+        } catch (e) {
+          logStatus('تعذر تشغيل جزء .m4s مفرد بدون manifest.mpd أو فك تشفير كامل:\n' + e.message, true);
         }
-      } catch (_) {}
-
-      // دعم تمرير البارامترات مباشرة عبر رابط الصفحة: ?mpd=...&key=...&proxy=...&engine=...
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('mpd')) mpdEl.value = params.get('mpd');
-      if (params.has('key')) keyEl.value = params.get('key');
-      if (params.has('proxy')) proxyEl.value = params.get('proxy');
-      if (params.get('engine') && ['shaka', 'dashjs'].includes(params.get('engine'))) {
-        engineEl.value = params.get('engine');
-      }
-    }
-
-    function clearSavedState() {
-      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
-      mpdEl.value = '';
-      setStatus('تم مسح الرابط المحفوظ.', 'warn');
-    }
-
-    function cleanHex(val) {
-      return (val || '').replace(/[^0-9a-fA-F]/g, '').toLowerCase();
-    }
-
-    function unwrapProxyIfNeeded(url, proxyBase) {
-      if (!url) return '';
-      if (proxyBase && url.startsWith(proxyBase)) {
-        try {
-          return decodeURIComponent(url.slice(proxyBase.length));
-        } catch (_) {}
-      }
-      return url;
-    }
-
-    function resolveAgainstMpd(rawUrl, baseMpdUrl) {
-      if (!rawUrl) return '';
-      if (rawUrl.startsWith('blob:') || rawUrl.startsWith('data:')) return rawUrl;
-      if (/^https?:\/\//i.test(rawUrl)) return rawUrl;
-
-      if (rawUrl.startsWith('http://localhost:3000/') && baseMpdUrl) {
-        const relativePart = rawUrl.replace(/^http:\/\/localhost:3000\//, '');
-        try {
-          return new URL(relativePart, baseMpdUrl).toString();
-        } catch (_) {}
+        return;
       }
 
-      if (baseMpdUrl) {
-        try {
-          return new URL(rawUrl, baseMpdUrl).toString();
-        } catch (_) {}
-      }
-      return rawUrl;
-    }
-
-    function applyProxy(url, proxyBase) {
-      const cleanUrl = unwrapProxyIfNeeded(url, proxyBase);
-      const resolvedUrl = resolveAgainstMpd(cleanUrl, currentOriginMpdUrl);
-      if (!proxyBase || !resolvedUrl) return resolvedUrl;
-      if (resolvedUrl.startsWith(proxyBase)) return resolvedUrl;
-      if (resolvedUrl.startsWith('blob:') || resolvedUrl.startsWith('data:')) return resolvedUrl;
-      if (!/^https?:\/\//i.test(resolvedUrl)) return resolvedUrl;
-      return proxyBase + encodeURIComponent(resolvedUrl);
-    }
-
-    function parseClearKey(rawKey) {
-      if (!rawKey || !rawKey.includes(':')) return null;
-      const [kidPart, keyPart] = rawKey.split(':');
-      const kid = cleanHex(kidPart);
-      const key = cleanHex(keyPart);
-      if (kid.length !== 32 || key.length !== 32) return null;
-      return { [kid]: key };
-    }
-
-    async function stopAll() {
-      if (shakaPlayer) {
-        try { await shakaPlayer.destroy(); } catch (_) {}
-        shakaPlayer = null;
-      }
-      if (dashPlayer) {
-        try { dashPlayer.reset(); } catch (_) {}
-        dashPlayer = null;
-      }
-      videoEl.removeAttribute('src');
-      videoEl.load();
-      setStatus('تم إيقاف التشغيل.', 'warn');
-    }
-
-    async function playWithShaka(mpdUrl, proxyBase, clearKeys) {
       shaka.polyfill.installAll();
-      if (!shaka.Player.isBrowserSupported()) {
-        throw new Error('المتصفح لا يدعم Shaka Player.');
-      }
-
-      shakaPlayer = new shaka.Player(videoEl);
-      shakaPlayer.addEventListener('error', (event) => {
-        const d = event.detail || {};
-        setStatus(`خطأ Shaka:\nCode: ${d.code || '-'}\nMessage: ${d.message || ''}`, 'err');
+      player = new shaka.Player(videoEl);
+      player.addEventListener('error', (ev) => {
+        const d = ev.detail || {};
+        logStatus(`خطأ Shaka:\nCode: ${d.code || '-'}\nMessage: ${d.message || ''}`, true);
       });
 
-      const drmConfig = clearKeys ? { clearKeys } : {};
-      shakaPlayer.configure({
-        drm: drmConfig,
-        streaming: {
-          retryParameters: { maxAttempts: 3, baseDelay: 500, backoffFactor: 1.5, fuzzFactor: 0.2 }
-        }
-      });
+      const clearKeys = parseClearKey(keyEl.value.trim());
+      player.configure({ drm: clearKeys ? { clearKeys } : {} });
 
-      shakaPlayer.getNetworkingEngine().registerRequestFilter((type, request) => {
-        if (request.uris && request.uris.length > 0) {
-          request.uris = request.uris.map((u) => applyProxy(u, proxyBase));
-        }
-      });
-
-      const initialUrl = applyProxy(mpdUrl, proxyBase);
-      setStatus('جاري تحميل البث تلقائياً عبر Shaka:\n' + initialUrl, 'ok');
-      await shakaPlayer.load(initialUrl);
-      setStatus('البث يعمل بنجاح عبر Shaka Player.', 'ok');
-    }
-
-    function playWithDashJs(mpdUrl, proxyBase, clearKeys) {
-      dashPlayer = dashjs.MediaPlayer().create();
-
-      if (typeof dashPlayer.registerCustomRequestModifier === 'function') {
-        dashPlayer.registerCustomRequestModifier('RequestModifier', () => ({
-          modifyRequestHeader: (xhr) => xhr,
-          modifyRequestURL: (url) => applyProxy(url, proxyBase)
-        }));
-      } else {
-        dashPlayer.extend('RequestModifier', () => ({
-          modifyRequestHeader: (xhr) => xhr,
-          modifyRequestURL: (url) => applyProxy(url, proxyBase)
-        }), true);
-      }
-
-      if (clearKeys) {
-        dashPlayer.setProtectionData({
-          'org.w3.clearkey': {
-            clearkeys: clearKeys
-          }
-        });
-      }
-
-      dashPlayer.on(dashjs.MediaPlayer.events.ERROR, (e) => {
-        const err = e.error || e;
-        const failedUrl = (err && err.data && err.data.url) || '';
-        const viaProxy = proxyBase && failedUrl.startsWith(proxyBase);
-        setStatus(
-          `خطأ dash.js:\nCode: ${err.code || '-'}\nمر عبر البروكسي؟ ${viaProxy ? 'نعم' : 'لا'}\nURL: ${failedUrl}\nMessage: ${err.message || ''}`,
-          'err'
-        );
-      });
-
-      dashPlayer.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED, () => {
-        setStatus('تم تهيئة البث بنجاح عبر dash.js.', 'ok');
-      });
-
-      const initialUrl = applyProxy(mpdUrl, proxyBase);
-      setStatus('جاري تحميل البث تلقائياً عبر dash.js:\n' + initialUrl, 'ok');
-      dashPlayer.initialize(videoEl, initialUrl, true);
-    }
-
-    async function startPlay(isAuto = false) {
-      saveState();
-
-      const rawMpd = mpdEl.value.trim();
-      const proxyBase = proxyEl.value.trim();
-      const rawKey = keyEl.value.trim();
-      const engine = engineEl.value;
-
-      if (!rawMpd) {
-        setStatus(isAuto ? 'لا يوجد رابط MPD محفوظ للتشغيل التلقائي. الصق رابط MPD واضغط تشغيل وحفظ.' : 'من فضلك أدخل رابط MPD أولاً.', 'warn');
-        return;
-      }
-
-      currentOriginMpdUrl = unwrapProxyIfNeeded(rawMpd, proxyBase);
-
-      const clearKeys = rawKey ? parseClearKey(rawKey) : null;
-      if (rawKey && !clearKeys) {
-        setStatus('صيغة المفتاح غير صحيحة. يجب أن تكون KID:KEY وكل منهما 32 حرفاً سداسي عشر (Hex).', 'err');
-        return;
-      }
-
-      await stopAll();
-
+      logStatus('جاري تحميل المانيفست...\n' + rawUrl);
       try {
-        if (engine === 'shaka') {
-          await playWithShaka(currentOriginMpdUrl, proxyBase, clearKeys);
-        } else {
-          playWithDashJs(currentOriginMpdUrl, proxyBase, clearKeys);
-        }
-      } catch (err) {
-        setStatus('حدث خطأ أثناء التشغيل:\n' + (err && err.message ? err.message : String(err)), 'err');
+        await player.load(rawUrl);
+        logStatus('تم التحميل والتشغيل بنجاح.');
+      } catch (e) {
+        logStatus('فشل تحميل المانيفست:\n' + (e.message || String(e)), true);
       }
     }
 
-    [engineEl, proxyEl, mpdEl, keyEl, autoPlayEl].forEach((el) => {
-      el.addEventListener('change', saveState);
-    });
-
-    document.getElementById('playBtn').addEventListener('click', () => startPlay(false));
-    document.getElementById('stopBtn').addEventListener('click', stopAll);
-    document.getElementById('clearSavedBtn').addEventListener('click', clearSavedState);
-
-    window.addEventListener('DOMContentLoaded', () => {
-      loadState();
-      if (autoPlayEl.checked && mpdEl.value.trim()) {
-        startPlay(true);
-      }
-    });
+    document.getElementById('playBtn').addEventListener('click', startStream);
+    document.getElementById('checkProxyBtn').addEventListener('click', checkReachability);
+    window.addEventListener('DOMContentLoaded', startStream);
   </script>
 </body>
 </html>
